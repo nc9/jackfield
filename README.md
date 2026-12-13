@@ -23,8 +23,14 @@ The itch: every time AirPods reconnect, macOS makes them the default *microphone
   - The current output and microphone are shown as cards, with a volume or input-gain slider when the device has one.
   - A live input level meter runs while the popover is open. It stays off for Bluetooth mics, because opening one drops the headset to call quality.
   - AirPods and other Bluetooth headphones show left, right and case battery levels.
-  - Drag rows to reorder, or click a row to use that device now. Right-click a row for Move, Never auto-select and Forget.
-  - The menu bar icon follows the current output (AirPods, display, speakers).
+  - Under each card, the other connected devices are listed in priority order. Click one to use it now.
+- Settings window (gear button or ⌘,):
+  - **Devices**: one ranked list each for outputs, microphones and cameras. Drag rows or use the arrows to reorder. Select a device to rename it, mark it never auto-select, use it now or forget it.
+  - **General**: open at login, auto-switch by priority, menu bar icon, a shortcut to macOS Sound settings.
+  - **Privacy**: the Mics off and Sound off switches, and any device they cannot silence.
+
+<img src="docs/settings.png" width="560" alt="Jackfield settings, Devices tab: ranked output list with move, rename and never auto-select controls">
+  - The menu bar shows the Jackfield mark, or the current output (AirPods, display, speakers) if you pick that in Settings. It turns into a crossed-out mic or speaker while a privacy switch is on.
 - It reacts to CoreAudio property listeners instead of polling: 0% CPU when idle and about 25 MB of memory.
 
 ## Install
