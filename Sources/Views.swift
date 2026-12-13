@@ -4,6 +4,7 @@ import SwiftUI
 
 struct PopoverView: View {
     @ObservedObject var m: Model
+    let openSettings: () -> Void
     let quit: () -> Void
 
     var body: some View {
@@ -28,10 +29,9 @@ struct PopoverView: View {
                 .controlSize(.small)
                 .help("Pick the highest-ranked device when something connects or disconnects")
             Spacer()
-            Button {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Sound-Settings.extension")!)
-            } label: { Image(systemName: "gearshape") }
-                .help("Sound settings")
+            Button(action: openSettings) { Image(systemName: "gearshape") }
+                .help("Jackfield settings: priority, names, login")
+                .keyboardShortcut(",")
             Button(action: quit) { Image(systemName: "power") }
                 .help("Quit Jackfield")
                 .keyboardShortcut("q")
@@ -90,33 +90,25 @@ struct PrivacyButton: View {
     }
 }
 
+/// Current device card plus the other connected devices, in priority order, to switch to.
 struct DeviceSection: View {
     @ObservedObject var m: Model
     let kind: Kind
-    private let rowHeight: CGFloat = 26
 
     var body: some View {
-        let rows = m.rows[kind] ?? []
-        VStack(alignment: .leading, spacing: 8) {
+        let others = (m.rows[kind] ?? []).filter { $0.dev != nil && !$0.isCurrent }
+        VStack(alignment: .leading, spacing: 6) {
             CurrentCard(m: m, kind: kind)
-            Text("Priority")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .padding(.top, 2)
-            List {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                    DeviceRow(m: m, kind: kind, row: row, index: i, count: rows.count)
-                        .frame(height: rowHeight)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 2, bottom: 0, trailing: 2))
-                        .listRowSeparator(.hidden)
+            if !others.isEmpty {
+                Text("Switch to")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 2)
+                    .padding(.leading, 6)
+                VStack(spacing: 0) {
+                    ForEach(others) { SwitchRow(m: m, kind: kind, row: $0) }
                 }
-                .onMove { m.move(kind, from: $0, to: $1) }
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .scrollDisabled(true)
-            .environment(\.defaultMinListRowHeight, rowHeight)
-            .frame(height: CGFloat(rows.count) * rowHeight + 2)
         }
     }
 }
@@ -137,7 +129,7 @@ struct CurrentCard: View {
                     Text(kind.title)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    Text(dev?.name ?? "None")
+                    Text(m.displayName(dev))
                         .font(.body.weight(.semibold))
                         .lineLimit(1)
                 }
@@ -293,74 +285,42 @@ func batterySymbol(_ p: Int) -> String {
     }
 }
 
-struct DeviceRow: View {
+struct SwitchRow: View {
     @ObservedObject var m: Model
     let kind: Kind
     let row: Row
-    let index: Int
-    let count: Int
     @State private var hover = false
 
     var body: some View {
-        let live = row.dev != nil
-        HStack(spacing: 8) {
-            Text("\(index + 1)")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.tertiary)
-                .frame(width: 12, alignment: .trailing)
-            Image(systemName: symbol(for: row.dev, kind))
-                .frame(width: 18)
-                .foregroundStyle(row.isCurrent ? Color.accentColor : Color.secondary)
-            Text(row.name)
-                .lineLimit(1)
-                .fontWeight(row.isCurrent ? .semibold : .regular)
-            Spacer(minLength: 6)
-            if let b = m.battery(for: row.dev), let p = minLevel(b) {
-                Text("\(p)%")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(p <= 20 ? Color.red : Color.secondary)
-            }
-            if kind == .camera, m.camerasInUse.contains(row.uid) {
-                InUseBadge()
-            } else if row.blocked {
-                Text("Never auto")
-                    .font(.caption)
+        Button { m.use(kind, row.uid) } label: {
+            HStack(spacing: 8) {
+                Image(systemName: symbol(for: row.dev, kind))
+                    .frame(width: 18)
                     .foregroundStyle(.secondary)
-            } else if !live {
-                Text("Not connected")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                Text(row.name).lineLimit(1)
+                Spacer(minLength: 6)
+                if let b = m.battery(for: row.dev), let p = minBattery(b) {
+                    Text("\(p)%")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(p <= 20 ? Color.red : Color.secondary)
+                }
+                if kind == .camera, m.camerasInUse.contains(row.uid) {
+                    InUseBadge()
+                } else if row.blocked {
+                    Text("Never auto").font(.caption).foregroundStyle(.secondary)
+                }
             }
-            if row.isCurrent {
-                Image(systemName: "checkmark")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
-            }
+            .padding(.horizontal, 6)
+            .frame(height: 26)
+            .background(RoundedRectangle(cornerRadius: 6).fill(hover ? Color.primary.opacity(0.07) : .clear))
+            .contentShape(Rectangle())
         }
-        .opacity(live ? 1 : 0.55)
-        .padding(.horizontal, 6)
-        .frame(maxHeight: .infinity)
-        .background(RoundedRectangle(cornerRadius: 6).fill(hover && live ? Color.primary.opacity(0.07) : .clear))
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .onTapGesture { if live { m.use(kind, row.uid) } }
-        .help(live ? "Click to use now. Drag to reorder." : "Not connected. Drag to reorder.")
-        .contextMenu {
-            Button("Use now") { m.use(kind, row.uid) }.disabled(!live)
-            Divider()
-            Button("Move to top") { m.move(kind, row.uid, by: .min) }.disabled(index == 0)
-            Button("Move up") { m.move(kind, row.uid, by: -1) }.disabled(index == 0)
-            Button("Move down") { m.move(kind, row.uid, by: 1) }.disabled(index == count - 1)
-            Button("Move to bottom") { m.move(kind, row.uid, by: .max) }.disabled(index == count - 1)
-            Divider()
-            Toggle("Never auto-select", isOn: Binding(get: { row.blocked }, set: { _ in m.toggleBlock(kind, row.uid) }))
-            Button("Forget") { m.forget(kind, row.uid) }.disabled(live)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(row.isCurrent ? [.isSelected, .isButton] : .isButton)
+        .help("Use \(row.name) now. Change the order in Settings.")
     }
+}
 
-    private func minLevel(_ b: Battery) -> Int? {
-        [b.left, b.right].compactMap { $0 }.min() ?? b.single
-    }
+func minBattery(_ b: Battery) -> Int? {
+    [b.left, b.right].compactMap { $0 }.min() ?? b.single
 }

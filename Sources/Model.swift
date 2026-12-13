@@ -15,6 +15,8 @@ let debugMeter = CommandLine.arguments.contains("--debug-meter")
 struct Row: Identifiable, Equatable {
     let uid: String
     let name: String
+    /// Name the device reports, shown as the placeholder when renaming.
+    let deviceName: String
     let dev: Dev?
     let blocked: Bool
     let isCurrent: Bool
@@ -40,6 +42,13 @@ final class Store {
         get { d.dictionary(forKey: "names") as? [String: String] ?? [:] }
         set { d.set(newValue, forKey: "names") }
     }
+    /// User-chosen display names, keyed by UID.
+    var aliases: [String: String] {
+        get { d.dictionary(forKey: "aliases") as? [String: String] ?? [:] }
+        set { d.set(newValue, forKey: "aliases") }
+    }
+    func string(_ key: String) -> String? { d.string(forKey: key) }
+    func setString(_ key: String, _ v: String) { d.set(v, forKey: key) }
     func flag(_ key: String, default v: Bool) -> Bool { d.object(forKey: key) as? Bool ?? v }
     func setFlag(_ key: String, _ v: Bool) { d.set(v, forKey: key) }
     /// Devices we hardware-muted for privacy ("input|uid"), so turning it off unmutes only those.
@@ -75,6 +84,10 @@ final class Model: ObservableObject {
             if enabled { Kind.allCases.forEach { enforce($0, reason: "enabled") } }
         }
     }
+    /// Menu bar icon: "output" follows the current output device, "glyph" always shows the Jackfield mark.
+    @Published var menuIcon: String {
+        didSet { store.setString("menuIcon", menuIcon) }
+    }
     @Published var micsOff: Bool {
         didSet {
             store.setFlag("privacy.micsOff", micsOff)
@@ -106,6 +119,7 @@ final class Model: ObservableObject {
 
     init() {
         enabled = store.flag("enabled", default: true)
+        menuIcon = store.string("menuIcon") ?? "glyph"
         micsOff = store.flag("privacy.micsOff", default: false)
         soundOff = store.flag("privacy.soundOff", default: false)
         listen()
@@ -148,9 +162,11 @@ final class Model: ObservableObject {
 
         let cur = currentUID(k, avail)
         let blocked = store.blocked(k)
+        let alias = store.aliases
         rows[k] = r.map { uid in
             let dev = avail.first { $0.uid == uid }
-            return Row(uid: uid, name: dev?.name ?? n[uid] ?? uid, dev: dev,
+            let real = dev?.name ?? n[uid] ?? uid
+            return Row(uid: uid, name: alias[uid] ?? real, deviceName: real, dev: dev,
                        blocked: blocked.contains(uid), isCurrent: dev != nil && dev?.uid == cur)
         }
         current[k] = avail.first { $0.uid == cur }
@@ -323,6 +339,20 @@ final class Model: ObservableObject {
         b.remove(uid)
         store.setBlocked(k, b)
         sync(k)
+    }
+
+    /// Set or clear (empty string) a display name for a device.
+    func rename(_ uid: String, _ name: String) {
+        var a = store.aliases
+        let t = name.trimmingCharacters(in: .whitespaces)
+        a[uid] = t.isEmpty ? nil : t
+        store.aliases = a
+        Kind.allCases.forEach { sync($0) }
+    }
+
+    func displayName(_ d: Dev?) -> String {
+        guard let d else { return "None" }
+        return store.aliases[d.uid] ?? d.name
     }
 
     func setVolume(_ k: Kind, _ v: Float) {
