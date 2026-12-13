@@ -23,6 +23,15 @@ struct Row: Identifiable, Equatable {
 
 final class Store {
     private let d = UserDefaults.standard
+    init() {
+        // One-time carry-over of rankings and switches from the AudioRank days.
+        guard d.object(forKey: "migrated.audiorank") == nil else { return }
+        if let old = UserDefaults(suiteName: "com.nik.audiorank")?.persistentDomain(forName: "com.nik.audiorank") {
+            for (k, v) in old where d.object(forKey: k) == nil { d.set(v, forKey: k) }
+            log("migrated \(old.count) settings from com.nik.audiorank")
+        }
+        d.set(true, forKey: "migrated.audiorank")
+    }
     func rank(_ k: Kind) -> [String] { d.stringArray(forKey: "rank.\(k.rawValue)") ?? [] }
     func setRank(_ k: Kind, _ r: [String]) { d.set(r, forKey: "rank.\(k.rawValue)") }
     func blocked(_ k: Kind) -> Set<String> { Set(d.stringArray(forKey: "blocked.\(k.rawValue)") ?? []) }
@@ -242,13 +251,13 @@ final class Model: ObservableObject {
                 if setMute(d.id, k, true) { muted.insert(key); continue }
                 if let v = volume(d.id, k) {
                     if saved[key] == nil { saved[key] = v }
-                    AudioRank.setVolume(d.id, k, 0)
+                    Jackfield.setVolume(d.id, k, 0)
                 } else {
                     failed.append(d.name)
                 }
             } else {
                 if muted.remove(key) != nil { setMute(d.id, k, false) }
-                if let v = saved.removeValue(forKey: key) { AudioRank.setVolume(d.id, k, v) }
+                if let v = saved.removeValue(forKey: key) { Jackfield.setVolume(d.id, k, v) }
             }
         }
         store.muted = muted
@@ -318,7 +327,7 @@ final class Model: ObservableObject {
 
     func setVolume(_ k: Kind, _ v: Float) {
         guard let c = current[k] else { return }
-        AudioRank.setVolume(c.id, k, v)
+        Jackfield.setVolume(c.id, k, v)
         volumes[k] = v
     }
 

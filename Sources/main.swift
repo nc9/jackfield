@@ -1,4 +1,4 @@
-// AudioRank: menu bar app that keeps ranked preference lists for mics and audio outputs.
+// Jackfield: menu bar app that keeps ranked preference lists for mics and audio outputs.
 // When devices connect/disconnect (or macOS auto-switches right after one does), the default
 // becomes the highest-ranked available device. Manual switches at other times are respected.
 import AppKit
@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.target = self
         item.button?.action = #selector(toggle)
-        item.button?.toolTip = "AudioRank"
+        item.button?.toolTip = "Jackfield"
 
         let host = NSHostingController(rootView: PopoverView(m: model, quit: { NSApp.terminate(nil) }))
         host.sizingOptions = .preferredContentSize
@@ -42,8 +42,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func setIcon(_ s: String) {
-        let img = NSImage(systemSymbolName: s, accessibilityDescription: "AudioRank")
-            ?? NSImage(systemSymbolName: "hifispeaker.2", accessibilityDescription: "AudioRank")
+        let img = NSImage(systemSymbolName: s, accessibilityDescription: "Jackfield")
+            ?? NSImage(systemSymbolName: "hifispeaker.2", accessibilityDescription: "Jackfield")
         img?.isTemplate = true
         item.button?.image = img
     }

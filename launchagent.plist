@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>com.nik.audiorank</string>
-  <key>ProgramArguments</key><array><string>__APP__/Contents/MacOS/AudioRank</string></array>
+  <key>Label</key><string>com.nc9.jackfield</string>
+  <key>ProgramArguments</key><array><string>__APP__/Contents/MacOS/Jackfield</string></array>
   <key>RunAtLoad</key><true/>
   <!-- restart on crash, not after Quit from the menu -->
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>

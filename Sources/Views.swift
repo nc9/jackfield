@@ -33,7 +33,7 @@ struct PopoverView: View {
             } label: { Image(systemName: "gearshape") }
                 .help("Sound settings")
             Button(action: quit) { Image(systemName: "power") }
-                .help("Quit AudioRank")
+                .help("Quit Jackfield")
                 .keyboardShortcut("q")
         }
         .buttonStyle(.borderless)
