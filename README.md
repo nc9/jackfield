@@ -37,6 +37,22 @@ The itch: every time AirPods reconnect, macOS makes them the default *microphone
 
 Requires macOS 13+ and the Xcode command line tools (`swiftc`).
 
+### Homebrew
+
+```sh
+brew tap nc9/tap
+brew trust nc9/tap
+brew install jackfield
+ln -sfn "$(brew --prefix)/opt/jackfield/Jackfield.app" ~/Applications/Jackfield.app
+open ~/Applications/Jackfield.app
+```
+
+Homebrew builds it from source, so there is no download for Gatekeeper to block. `brew trust` is needed once: Homebrew won't load a third-party tap until you trust it. Turn on **Open at login** in Settings › General.
+
+Upgrade with `brew upgrade jackfield`, then quit and reopen Jackfield. Each build is ad-hoc signed, so macOS may ask for microphone, camera and Bluetooth access again.
+
+### From source
+
 ```sh
 git clone https://github.com/nc9/jackfield ~/Projects/Jackfield
 cd ~/Projects/Jackfield
@@ -45,12 +61,15 @@ cd ~/Projects/Jackfield
 
 `build.sh` compiles `~/Applications/Jackfield.app` (ad-hoc signed) and installs a LaunchAgent (`com.nc9.jackfield`), so it starts at login. The agent restarts the app after a crash but not after **Quit**. Use `./build.sh --no-load` to build without installing the agent.
 
-Uninstall:
+### Uninstall
+
+Quit Jackfield, then:
 
 ```sh
 launchctl bootout gui/$(id -u)/com.nc9.jackfield
-rm ~/Library/LaunchAgents/com.nc9.jackfield.plist
-rm -rf ~/Applications/Jackfield.app
+rm -f ~/Library/LaunchAgents/com.nc9.jackfield.plist
+rm -rf ~/Applications/Jackfield.app       # app or Homebrew link
+brew uninstall jackfield                  # Homebrew installs only
 defaults delete com.nc9.jackfield
 ```
 
