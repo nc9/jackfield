@@ -17,7 +17,11 @@ enum LoginItem {
             log("login item off")
             return
         }
-        let exe = Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
+        var exe = Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
+        // Homebrew: point at the stable opt link, not the versioned Cellar path an upgrade deletes.
+        if let r = exe.range(of: #"/Cellar/jackfield/[^/]+/"#, options: .regularExpression) {
+            exe.replaceSubrange(r, with: "/opt/jackfield/")
+        }
         let logPath = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/Logs/jackfield.log").path
         let plist: [String: Any] = [
